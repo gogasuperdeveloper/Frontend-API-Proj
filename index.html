@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Clothing Store - Frontend</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background: #f0f2f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 { color: #2c3e50; }
+        .btn {
+            background: #3498db;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .btn:hover {
+            background: #2980b9;
+        }
+        .result {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+        }
+        .error {
+            border-left-color: #e74c3c;
+            background: #ffeaa7;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Clothing Store - Frontend</h1>
+        <p>Frontend for CORS demonstration</p>
+
+        <h2>API Testing</h2>
+
+        <button class="btn" onclick="getProducts()">Get Products</button>
+        <button class="btn" onclick="getCategories()">Get Categories</button>
+        <button class="btn" onclick="getBrands()">Get Brands</button>
+
+        <h3>Create test product:</h3>
+        <button class="btn" onclick="createTestProduct()">Create Product</button>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000/api';
+
+        function showResult(message, isError = false) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `<pre class="result ${isError ? 'error' : ''}">${message}</pre>`;
+        }
+
+        async function getProducts() {
+            try {
+                const response = await fetch(`${API_BASE}/products/`);
+                const data = await response.json();
+                showResult('Products:\n' + JSON.stringify(data, null, 2));
+            } catch (error) {
+                showResult('Error: ' + error, true);
+            }
+        }
+
+        async function getCategories() {
+            try {
+                const response = await fetch(`${API_BASE}/categories/`);
+                const data = await response.json();
+                showResult('Categories:\n' + JSON.stringify(data, null, 2));
+            } catch (error) {
+                showResult('Error: ' + error, true);
+            }
+        }
+
+        async function getBrands() {
+            try {
+                const response = await fetch(`${API_BASE}/brands/`);
+                const data = await response.json();
+                showResult('Brands:\n' + JSON.stringify(data, null, 2));
+            } catch (error) {
+                showResult('Error: ' + error, true);
+            }
+        }
+
+        async function createTestProduct() {
+            try {
+                const categoryResponse = await fetch(`${API_BASE}/categories/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name: 'Test Category ' + Date.now()
+                    })
+                });
+
+                const brandResponse = await fetch(`${API_BASE}/brands/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name: 'Test Brand ' + Date.now()
+                    })
+                });
+
+                const category = await categoryResponse.json();
+                const brand = await brandResponse.json();
+
+                const productResponse = await fetch(`${API_BASE}/products/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name: 'Test Product ' + Date.now(),
+                        price: '99.99',
+                        stock: 10,
+                        category_id: category.id,
+                        brand_id: brand.id
+                    })
+                });
+
+                const product = await productResponse.json();
+                showResult('Product created:\n' + JSON.stringify(product, null, 2));
+
+            } catch (error) {
+                showResult('Error: ' + error, true);
+            }
+        }
+    </script>
+</body>
+</html>
