@@ -1,147 +1,180 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Clothing Store - Frontend</title>
+    <title>Clothing Store</title>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 40px;
-            background: #f0f2f5;
-        }
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            background: white;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-        h1 { color: #2c3e50; }
-        .btn {
-            background: #3498db;
-            color: white;
-            padding: 10px 20px;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            margin: 5px;
-        }
-        .btn:hover {
-            background: #2980b9;
-        }
-        .result {
-            background: #f8f9fa;
-            padding: 15px;
-            margin: 20px 0;
-            border-radius: 5px;
-            border-left: 4px solid #3498db;
-        }
-        .error {
-            border-left-color: #e74c3c;
-            background: #ffeaa7;
-        }
+        body { font-family: Arial; margin: 20px; background: #f0f0f0; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 20px; }
+        .header { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .btn { background: blue; color: white; padding: 10px; border: none; cursor: pointer; margin: 5px; }
+        .btn.logout { background: red; }
+        .form-group { margin: 10px 0; }
+        input { width: 100%; padding: 8px; margin: 5px 0; }
+        .error { color: red; }
+        .success { color: green; }
+        .page { display: none; }
+        .active { display: block; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Clothing Store - Frontend</h1>
-        <p>Frontend for CORS demonstration</p>
+        <div class="header">
+            <h1>Clothing Store</h1>
+            <div id="auth-buttons"></div>
+        </div>
 
-        <h2>API Testing</h2>
+        <div id="public-page" class="page active">
+            <h2>Welcome!</h2>
+            <p>Public content for all users.</p>
+        </div>
 
-        <button class="btn" onclick="getProducts()">Get Products</button>
-        <button class="btn" onclick="getCategories()">Get Categories</button>
-        <button class="btn" onclick="getBrands()">Get Brands</button>
+        <div id="private-page" class="page">
+            <h2>Private Page</h2>
+            <p>Welcome, <span id="username-display"></span>!</p>
+            <p>This is private content.</p>
+        </div>
 
-        <h3>Create test product:</h3>
-        <button class="btn" onclick="createTestProduct()">Create Product</button>
+        <div id="login-page" class="page">
+            <h2>Login</h2>
+            <form id="login-form">
+                <input type="text" id="login-username" placeholder="Username" required>
+                <input type="password" id="login-password" placeholder="Password" required>
+                <button type="submit" class="btn">Login</button>
+                <div id="login-error" class="error"></div>
+            </form>
+            <button class="btn" onclick="showPage('register-page')">Register</button>
+        </div>
 
-        <div id="result"></div>
+        <div id="register-page" class="page">
+            <h2>Register</h2>
+            <form id="register-form">
+                <input type="text" id="register-username" placeholder="Username" required>
+                <input type="email" id="register-email" placeholder="Email" required>
+                <input type="password" id="register-password" placeholder="Password" required>
+                <input type="password" id="register-password-check" placeholder="Confirm Password" required>
+                <button type="submit" class="btn">Register</button>
+                <div id="register-error" class="error"></div>
+                <div id="register-success" class="success"></div>
+            </form>
+            <button class="btn" onclick="showPage('login-page')">Login</button>
+        </div>
     </div>
 
     <script>
         const API_BASE = 'http://127.0.0.1:8000/api';
+        let currentUser = null;
+        let redirectTo = null;
 
-        function showResult(message, isError = false) {
-            const resultDiv = document.getElementById('result');
-            resultDiv.innerHTML = `<pre class="result ${isError ? 'error' : ''}">${message}</pre>`;
-        }
+        document.addEventListener('DOMContentLoaded', checkAuth);
 
-        async function getProducts() {
-            try {
-                const response = await fetch(`${API_BASE}/products/`);
-                const data = await response.json();
-                showResult('Products:\n' + JSON.stringify(data, null, 2));
-            } catch (error) {
-                showResult('Error: ' + error, true);
+        function checkAuth() {
+            const token = localStorage.getItem('access_token');
+            if (token) {
+                currentUser = {
+                    username: localStorage.getItem('username'),
+                    token: token
+                };
+                updateAuthButtons();
+                showPage('private-page');
+            } else {
+                currentUser = null;
+                updateAuthButtons();
+                showPage('public-page');
             }
         }
 
-        async function getCategories() {
-            try {
-                const response = await fetch(`${API_BASE}/categories/`);
-                const data = await response.json();
-                showResult('Categories:\n' + JSON.stringify(data, null, 2));
-            } catch (error) {
-                showResult('Error: ' + error, true);
+        function updateAuthButtons() {
+            const authButtons = document.getElementById('auth-buttons');
+            if (currentUser) {
+                authButtons.innerHTML = `<span>Hello, ${currentUser.username}</span><button class="btn logout" onclick="logout()">Logout</button>`;
+                document.getElementById('username-display').textContent = currentUser.username;
+            } else {
+                authButtons.innerHTML = '<button class="btn" onclick="showPage(\'login-page\')">Login</button><button class="btn" onclick="showPage(\'register-page\')">Register</button>';
             }
         }
 
-        async function getBrands() {
-            try {
-                const response = await fetch(`${API_BASE}/brands/`);
-                const data = await response.json();
-                showResult('Brands:\n' + JSON.stringify(data, null, 2));
-            } catch (error) {
-                showResult('Error: ' + error, true);
+        function showPage(pageId) {
+            if (pageId === 'login-page' && currentUser) {
+                showPage('private-page');
+                return;
             }
+            if (pageId === 'private-page' && !currentUser) {
+                redirectTo = 'private-page';
+                showPage('login-page');
+                return;
+            }
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
         }
 
-        async function createTestProduct() {
+        document.getElementById('login-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+
             try {
-                const categoryResponse = await fetch(`${API_BASE}/categories/`, {
+                const response = await fetch(`${API_BASE}/auth/login/`, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        name: 'Test Category ' + Date.now()
-                    })
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ username, password })
                 });
 
-                const brandResponse = await fetch(`${API_BASE}/brands/`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        name: 'Test Brand ' + Date.now()
-                    })
-                });
-
-                const category = await categoryResponse.json();
-                const brand = await brandResponse.json();
-
-                const productResponse = await fetch(`${API_BASE}/products/`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        name: 'Test Product ' + Date.now(),
-                        price: '99.99',
-                        stock: 10,
-                        category_id: category.id,
-                        brand_id: brand.id
-                    })
-                });
-
-                const product = await productResponse.json();
-                showResult('Product created:\n' + JSON.stringify(product, null, 2));
-
+                if (response.ok) {
+                    const data = await response.json();
+                    localStorage.setItem('access_token', data.access);
+                    localStorage.setItem('username', data.username);
+                    checkAuth();
+                    if (redirectTo) {
+                        showPage(redirectTo);
+                        redirectTo = null;
+                    } else {
+                        showPage('private-page');
+                    }
+                } else {
+                    document.getElementById('login-error').textContent = 'Login failed';
+                }
             } catch (error) {
-                showResult('Error: ' + error, true);
+                document.getElementById('login-error').textContent = 'Login error';
             }
+        });
+
+        document.getElementById('register-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('register-username').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const passwordCheck = document.getElementById('register-password-check').value;
+
+            if (password !== passwordCheck) {
+                document.getElementById('register-error').textContent = 'Passwords do not match';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/register/`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ username, email, password, password_check: passwordCheck })
+                });
+
+                if (response.ok) {
+                    document.getElementById('register-success').textContent = 'Registration successful!';
+                    document.getElementById('register-form').reset();
+                    setTimeout(() => showPage('login-page'), 2000);
+                } else {
+                    document.getElementById('register-error').textContent = 'Registration failed';
+                }
+            } catch (error) {
+                document.getElementById('register-error').textContent = 'Registration error';
+            }
+        });
+
+        function logout() {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('username');
+            currentUser = null;
+            checkAuth();
+            showPage('public-page');
         }
     </script>
 </body>
